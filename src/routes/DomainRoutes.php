@@ -796,6 +796,8 @@
 						$zone = isset($_POST['zone']) ? $_POST['zone'] : '';
 						$type = isset($_POST['type']) ? $_POST['type'] : NULL;
 						$replaceNameservers = isset($_POST['replaceNameservers']) && parseBool($_POST['replaceNameservers']);
+						// Large zones can take a while to import.
+						$api->setRequestTimeout(300);
 						$result = $api->importZone($domain, $zone, $type, $replaceNameservers ? true : NULL);
 
 						if (array_key_exists('errorData', $result)) {
