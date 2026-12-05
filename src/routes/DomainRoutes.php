@@ -103,7 +103,7 @@
 				$domains = session::get('domains');
 				$allDomains = [];
 				foreach ($domains as $domain => $data) {
-					$domainData = ['domain' => $domain, 'access' => $data['access'], 'verification' => $data['verification'], 'dnssec' => isset($data['dnssec']) ? $data['dnssec'] : []];
+					$domainData = ['domain' => $domain, 'access' => $data['access'], 'verification' => $data['verification'], 'dnssec' => isset($data['dnssec']) ? $data['dnssec'] : [], 'delegation' => isset($data['delegation']) ? $data['delegation'] : []];
 					$rdns = getARPA($domain);
 					if ($rdns !== FALSE) {
 						$domainData['subtitle'] = 'RDNS: '. $rdns;
@@ -141,7 +141,8 @@
 				}
 
 				if ($canUpdate) {
-					$result = $api->createDomain($_POST['domainname'], isset($_POST['owner']) ? $_POST['owner'] : '');
+					$delegate = isset($_POST['delegate']) ? parseBool($_POST['delegate']) : NULL;
+					$result = $api->createDomain($_POST['domainname'], isset($_POST['owner']) ? $_POST['owner'] : '', $delegate);
 
 					if (array_key_exists('error', $result)) {
 						$errorData = $result['error'];
@@ -150,6 +151,9 @@
 						}
 						$displayEngine->flash('error', '', 'There was an error creating the domain: ' . $errorData);
 					} else {
+						if (isset($result['response']['delegationError'])) {
+							$displayEngine->flash('warning', '', 'Unable to add delegation from the parent domain: ' . $result['response']['delegationError']);
+						}
 						$displayEngine->flash('success', '', 'New domain ' . $_POST['domainname'] . ' has been created');
 						header('Location: ' . $displayEngine->getURL($displayEngine->getVar('pathprepend') . '/domain/' . urlencode($_POST['domainname'])));
 						return;
@@ -853,6 +857,29 @@
 				$domain = urldecode($domain);
 				$api->syncDomain($domain);
 				$displayEngine->flash('success', '', 'Domain ' . $domain . ' sync scheduled.');
+				header('Location: ' . $this->getURL($displayEngine, '/domain/' . $domain ));
+				return;
+			});
+
+			$router->match('POST', '/domain/([^/]+)/delegation', function($domain) use ($router, $displayEngine, $api) {
+				$domain = urldecode($domain);
+
+				$ns = isset($_POST['ns']) && parseBool($_POST['ns']);
+				$ds = isset($_POST['ds']) && parseBool($_POST['ds']);
+				$deleteExisting = isset($_POST['deleteExisting']) && parseBool($_POST['deleteExisting']);
+
+				$result = $api->setDomainDelegation($domain, $ns, $ds, $deleteExisting);
+
+				if (array_key_exists('error', $result)) {
+					$errorData = $result['error'];
+					if (!empty($result['errorData'])) {
+						$errorData .= ' => ' . (is_array($result['errorData']) ? implode(' / ', $result['errorData']) : $result['errorData']);
+					}
+					$displayEngine->flash('error', '', 'There was an error changing the delegation: ' . $errorData);
+				} else {
+					$displayEngine->flash('success', '', 'Delegation to ' . $domain . ' has been updated.');
+				}
+
 				header('Location: ' . $this->getURL($displayEngine, '/domain/' . $domain ));
 				return;
 			});

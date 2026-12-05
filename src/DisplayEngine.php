@@ -377,6 +377,14 @@
 								                    ];
 							}
 
+							$delegationState = isset($data['delegation']['state']) ? $data['delegation']['state'] : 'unknown';
+							if ($delegationState == 'missing' || $delegationState == 'incomplete') {
+								$item['badges'][] = ['classes' => ['delegationstate', 'state-' . $delegationState],
+								                     'value' => 'NS',
+								                     'title' => 'Delegation from parent domain: ' . $delegationState,
+								                    ];
+							}
+
 							$dataValue = [$domain];
 
 							$rdns = getARPA($domain);

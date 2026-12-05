@@ -22,6 +22,7 @@
 			<td class="domain">
 				{% include 'blocks/domain_verification_badge.tpl' %}
 				{% include 'blocks/domain_dnssec_badge.tpl' %}
+				{% include 'blocks/domain_delegation_badge.tpl' %}
 
 				{{ domain.domain }}
 				{% if domain.subtitle %}

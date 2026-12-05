@@ -333,6 +333,19 @@ span.badge.dnssecstate {
     }
 }
 
+span.badge.delegationstate {
+    font-size: 0.6em;
+
+    &.state-incomplete {
+        background-color: #FFC107; // Warning
+        color: #000000;
+    }
+
+    &.state-missing {
+        background-color: #DB3A4A; // Danger
+    }
+}
+
 table#domainlist {
     th.domain,
     td.domain {

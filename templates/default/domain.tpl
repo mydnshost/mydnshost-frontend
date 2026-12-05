@@ -3,6 +3,61 @@
 	{% if subtitle %}<small class="subtitle">({{ subtitle }})</small>{% endif %}
 </H1>
 
+{% if domain.delegation and domain.delegation.state != 'ok' %}
+{% set parentDomain = domain.delegation.parent %}
+<div class="alert {% if domain.delegation.state == 'missing' %}alert-danger{% else %}alert-warning{% endif %}" role="alert">
+	<h4 class="alert-heading">Delegation from {{ parentDomain }}</h4>
+	<p>
+		{{ parentDomain }} is also hosted here, but does not properly delegate to this domain. Most lookups will still work, as the same nameservers answer for both domains, but anything that follows the delegation (including DNSSEC validation) may not.
+	</p>
+	<ul>
+		{% if domain.delegation.ns == 'missing' %}
+			<li>{{ parentDomain }} has no NS records for this domain.</li>
+		{% elseif domain.delegation.ns == 'mismatch' %}
+			<li>The NS records for this domain in {{ parentDomain }} do not match the NS records in this domain.</li>
+		{% endif %}
+		{% if domain.delegation.ds == 'missing' %}
+			<li>{{ parentDomain }} is signed with DNSSEC, but has no DS records for this domain.</li>
+		{% elseif domain.delegation.ds == 'mismatch' %}
+			<li>The DS records for this domain in {{ parentDomain }} do not match the keys for this domain.</li>
+		{% endif %}
+		{% if domain.delegation.glue in ['missing', 'mismatch'] %}
+			<li>This domain uses nameservers within itself, which need glue records in {{ parentDomain }} that are missing or out of date.</li>
+		{% endif %}
+	</ul>
+	{% if domain.delegation.canFix %}
+	<form method="post" action="{{ url("#{pathprepend}/domain/#{domain.domain}/delegation") }}">
+		<input type="hidden" name="csrftoken" value="{{csrftoken}}">
+		<input type="hidden" name="ns" value="true">
+		<p>
+			This can be fixed by adding a record to {{ parentDomain }} that keeps its records for this domain in sync with this domain automatically.
+		</p>
+		{% if domain.delegation.parentSigned %}
+			<div class="form-check">
+				<input class="form-check-input" type="checkbox" name="ds" value="true" id="delegationDS" checked>
+				<label class="form-check-label" for="delegationDS">Include DS records, so that this domain can be validated with DNSSEC.</label>
+			</div>
+		{% endif %}
+		{% if domain.delegation.conflicts %}
+			<p class="mt-2 mb-1">
+				{{ parentDomain }} already has these records at or below this domain, which will need to be deleted:
+			</p>
+			<ul class="mono">
+				{% for r in domain.delegation.conflicts %}
+					<li>{{ r.name }} {{ r.type }} {{ r.content }}{% if r.disabled %} (disabled){% endif %}</li>
+				{% endfor %}
+			</ul>
+			<div class="form-check">
+				<input class="form-check-input" type="checkbox" name="deleteExisting" value="true" id="delegationDeleteExisting">
+				<label class="form-check-label" for="delegationDeleteExisting">Delete these records from {{ parentDomain }}.</label>
+			</div>
+		{% endif %}
+		<button type="submit" class="btn btn-sm btn-primary mt-2" data-needs-elevation>Fix delegation</button>
+	</form>
+	{% endif %}
+</div>
+{% endif %}
+
 <form method="post" id="editsoaform">
 <input type="hidden" name="csrftoken" value="{{csrftoken}}">
 <input type="hidden" name="changetype" value="soa">
@@ -189,6 +244,24 @@
 				{% endif %}
 			</td>
 		</tr>
+		{% if domain.delegation %}
+			<tr>
+				<th>Delegation</th>
+				<td>
+					{% if domain.delegation.state == 'ok' %}
+						<span class="badge bg-success">OK</span>
+					{% elseif domain.delegation.state == 'incomplete' %}
+						<span class="badge bg-warning">Incomplete</span>
+					{% else %}
+						<span class="badge bg-danger">Missing</span>
+					{% endif %}
+					from {{ domain.delegation.parent }}
+					{% if domain.delegation.managed %}
+						(kept in sync automatically{% if 'DS' in domain.delegation.managed %}, including DS records{% endif %})
+					{% endif %}
+				</td>
+			</tr>
+		{% endif %}
 	</tbody>
 </table>
 </form>
