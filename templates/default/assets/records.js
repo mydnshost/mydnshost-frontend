@@ -210,6 +210,8 @@ function setEditable(row, recordid) {
 		$('input', field).on("paste", handlePaste);
 	});
 
+	$('td.ttl input', row).on('input', checkMaxTTL).each(checkMaxTTL);
+
 	var typeValue = (type.data('edited-value') == undefined || type.data('edited-value') == null) ? type.data('value') : type.data('edited-value');
 	var select = '';
 	select += '<select class="form-control form-control-sm" name="' + fieldName + '[' + recordid + '][type]">';
@@ -304,7 +306,10 @@ function cancelEdit(row) {
 		field.tooltip('dispose');
 
 		if (field.data('warning-data')) {
+			field.addClass('warning');
 			field.tooltip({'title': field.data('warning-data')});
+		} else {
+			field.removeClass('warning');
 		}
 	});
 
@@ -323,6 +328,20 @@ function cancelEdit(row) {
 	return false;
 }
 
+// Warn about TTLs that will be clamped when the zone is written.
+function checkMaxTTL() {
+	var field = $(this).closest('td.ttl');
+	var maxTTL = parseInt($('table#records').attr('data-max-ttl'));
+	var ttl = parseInt($(this).val());
+
+	field.tooltip('dispose');
+	if (maxTTL > 0 && ttl > maxTTL) {
+		field.addClass('warning');
+		field.tooltip({'title': 'TTLs above ' + maxTTL + ' will be served as ' + maxTTL + '.'});
+	} else {
+		field.removeClass('warning');
+	}
+}
 
 // Regexs from https://github.com/kvz/locutus/blob/c57a814de23460dad15a1c0802396f97120e391d/workbench/filter/filter_var.js
 function isIPv4(input) {

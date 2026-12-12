@@ -64,7 +64,7 @@ Please note that all record names will have '<code>.{{ domain.domain }}</code>' 
 	</tbody>
 </table>
 
-<table id="records" class="table table-striped table-bordered" data-default-rr="{% if rdns %}PTR{% else %}A{% endif %}">
+<table id="records" class="table table-striped table-bordered" data-default-rr="{% if rdns %}PTR{% else %}A{% endif %}" data-max-ttl="{{ maxZoneTTL }}">
 	<thead>
 		<tr>
 			<th class="name">Name</th>
@@ -122,7 +122,9 @@ Please note that all record names will have '<code>.{{ domain.domain }}</code>' 
 			<td class="content mono" data-value="{{ record.content }}" {% if record.edited %}data-edited-value="{{ record.edited.content }}"{% endif %}>
 				{{ record.content }}
 			</td>
-			<td class="ttl mono" data-value="{{ record.ttl }}" {% if record.edited %}data-edited-value="{{ record.edited.ttl }}"{% endif %}>
+			<td class="ttl mono" data-value="{{ record.ttl }}" {% if record.edited %}data-edited-value="{{ record.edited.ttl }}"{% endif %}
+				{% if maxZoneTTL > 0 and record.ttl > maxZoneTTL %}data-warning-data="TTLs above {{ maxZoneTTL }} will be served as {{ maxZoneTTL }}."{% endif %}
+				>
 				{{ record.ttl }}
 			</td>
 			<td class="state" data-value="{{ record.disabled | yesno }}" {% if record.edited %}data-edited-value="{{ record.edited.disabled | yesno }}"{% endif %}>

@@ -653,6 +653,7 @@
 					$this->setAccessVars($displayEngine, $domainData);
 					$this->setSubtitle($displayEngine, $domainData);
 					$displayEngine->setVar('records', $records);
+					$displayEngine->setVar('maxZoneTTL', intval($api->getSystemDataValue('maxZoneTTL')));
 
 					$hasNS = false;
 					if (isset($recordInfo['hasNS'])) {
