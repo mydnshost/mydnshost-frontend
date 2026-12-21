@@ -7,6 +7,50 @@ $(function() {
 		}
 	});
 
+	var webauthn = $('#2fawebauthn');
+	if (webauthn.length > 0 && WebAuthn.supported()) {
+		var webauthnOptions = webauthn.data('options');
+		var webauthnExpires = Date.now() + (webauthn.data('remaining') * 1000);
+
+		var useWebAuthn = function() {
+			WebAuthn.get(webauthnOptions).then(function(result) {
+				webauthn.find('input[name="webauthn"]').val(result);
+				webauthn.closest('form').submit();
+			}).catch(function() {
+				// Cancelled or failed, they can try again or use a code.
+			});
+		};
+
+		webauthn.find('button').click(function() {
+			if (Date.now() < webauthnExpires) {
+				useWebAuthn();
+				return;
+			}
+
+			// The challenge we were given has expired, get a new one.
+			$.ajax({
+			  url: '{{ url('/2fa_webauthn.json') }}',
+			}).done(function(data) {
+				if (data['options'] !== undefined) {
+					webauthnOptions = data['options'];
+					webauthnExpires = Date.now() + 270000;
+					useWebAuthn();
+				}
+			});
+		});
+
+		webauthn.removeClass('d-none');
+
+		// Ask straight away, they can cancel it to use a code instead.
+		if (Date.now() < webauthnExpires) {
+			useWebAuthn();
+		}
+	}
+
+	if (webauthn.length > 0 && !WebAuthn.supported()) {
+		$('#2fanowebauthn').removeClass('d-none');
+	}
+
 	if ($('#2fapush').length > 0) {
 		$.ajax({
 		  url: '{{ url('/2fa_push.json') }}',

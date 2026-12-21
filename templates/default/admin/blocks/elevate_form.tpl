@@ -17,3 +17,7 @@
 		</div>
 	</div>
 {% endif %}
+<div class="elevate-webauthn d-none mb-3">
+	<button type="button" class="btn btn-outline-warning">Use passkey</button>
+	<input type="hidden" name="webauthn" value="">
+</div>

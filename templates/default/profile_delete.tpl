@@ -20,14 +20,23 @@
 		<label for="inputConfirmCode" class="visually-hidden">Confirmation Code</label>
 		<input type="text" name="confirmCode" id="inputConfirmCode" class="form-control" placeholder="Confirmation Code">
 
-		{% if twofactor %}
+		{% if twofactor and twofactor_code %}
 			<label for="input2FAKey" class="visually-hidden">2FA Code</label>
 			<input type="text" name="2fakey" id="input2FAKey" class="form-control" placeholder="2FA Code">
 		{% endif %}
 
-		<div class="d-grid mt-2 gap-2">
-			<button class="btn btn-lg btn-danger" type="submit">Delete Account</button>
-		</div>
+		{% if not twofactor or twofactor_code %}
+			<div class="d-grid mt-2 gap-2">
+				<button class="btn btn-lg btn-danger" type="submit">Delete Account</button>
+			</div>
+		{% endif %}
+
+		{% if twofactor_webauthn %}
+			<div id="deletewebauthn" class="d-grid mt-2 gap-2 d-none" data-options="{{ twofactor_webauthn | json_encode }}">
+				<button class="btn btn-lg btn-outline-danger" type="button">Delete Account using passkey</button>
+				<input type="hidden" name="webauthn" value="">
+			</div>
+		{% endif %}
 	</form>
 
 	<form class="form-signin small" method="get" action="{{ url('/profile') }}">
@@ -37,3 +46,20 @@
 	</form>
 </div>
 
+<script>
+$(function() {
+	var webauthn = $('#deletewebauthn');
+	if (webauthn.length > 0 && WebAuthn.supported()) {
+		webauthn.find('button').click(function() {
+			WebAuthn.get(webauthn.data('options')).then(function(result) {
+				webauthn.find('input[name="webauthn"]').val(result);
+				webauthn.closest('form').submit();
+			}).catch(function() {
+				// Cancelled or failed, they can try again or use a code.
+			});
+		});
+
+		webauthn.removeClass('d-none');
+	}
+});
+</script>

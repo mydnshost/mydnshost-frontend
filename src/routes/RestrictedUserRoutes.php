@@ -11,7 +11,8 @@
 						$displayEngine->flash('error', 'Error!', 'You need to provide the confirm code.');
 					} else {
 						$twoFactorCode = isset($_POST['2fakey']) ? $_POST['2fakey'] : '';
-						$deleteInfo = $api->deleteUserConfirm('self', $confirmCode, $twoFactorCode);
+						$webauthn = isset($_POST['webauthn']) && !empty($_POST['webauthn']) ? json_decode($_POST['webauthn'], true) : NULL;
+						$deleteInfo = $api->deleteUserConfirm('self', $confirmCode, $twoFactorCode, $webauthn);
 
 						if (parseBool($deleteInfo['response']['deleted'])) {
 							session::clear();
@@ -30,6 +31,10 @@
 				$deleteInfo = $api->deleteUser('self')['response'];
 				$displayEngine->setVar('confirmCode', $deleteInfo['confirmCode']);
 				$displayEngine->setVar('twofactor', $deleteInfo['twofactor']);
+				$displayEngine->setVar('twofactor_code', !isset($deleteInfo['twofactorcode']) || $deleteInfo['twofactorcode']);
+				if (isset($deleteInfo['webauthn']) && $deleteInfo['webauthn']) {
+					$displayEngine->setVar('twofactor_webauthn', $api->getWebAuthnChallenge('delete'));
+				}
 
 				$displayEngine->display('profile_delete.tpl');
 			});

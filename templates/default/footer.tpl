@@ -113,6 +113,7 @@
 			</div>
 		</footer>
 
+		<script src="{{ url('/assets/webauthn.js') }}"></script>
 		<script src="{{ url('/assets/script.js') }}"></script>
 	</body>
 </html>

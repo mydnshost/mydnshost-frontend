@@ -20,7 +20,9 @@ You will only be able to see the key and associated QR code for any keys that ha
 		{% for key,keydata in twofactorkeys %}
 		<tr data-value="{{ key }}">
 			<td class="key">
-				{% if keydata.key %}
+				{% if keydata.key and keydata.type in ['webauthn', 'passkey'] %}
+					<em>This key was not fully added, and can be deleted.</em>
+				{% elseif keydata.key %}
 					<div class="inactive">
 						<div class="key">
 							<strong>{{ keydata.key }}</strong>
@@ -60,7 +62,11 @@ You will only be able to see the key and associated QR code for any keys that ha
 				{% if keydata.onetime %}
 					One Time
 				{% endif %}
-				{{ keydata.type | capitalize }}
+				{% if keydata.type == 'webauthn' %}
+					Passkey (non-discoverable)
+				{% else %}
+					{{ keydata.type | capitalize }}
+				{% endif %}
 			</td>
 			<td class="description" data-text data-name="description" data-value="{{ keydata.description }}">
 				{{ keydata.description }}
@@ -95,14 +101,21 @@ You will only be able to see the key and associated QR code for any keys that ha
 <div class="card mt-3 d-none" id="add2facard">
 	<div class="card-header">Add 2FA Key</div>
 	<div class="card-body">
-		<form method="post" action="{{ url('/profile/add2fakey') }}" id="add2faform">
+		<form method="post" action="{{ url('/profile/add2fakey') }}" id="add2faform" data-verify-url="{{ url('/profile/verify2fakey/') }}" data-delete-url="{{ url('/profile/delete2fakey/') }}">
 			<input type="hidden" name="csrftoken" value="{{csrftoken}}">
+			<div class="alert alert-danger d-none" role="alert" id="add2faerror"></div>
 			<div class="row g-3">
 				<div class="col-md-4">
 					<label for="add2fa_type" class="form-label">Type</label>
 					<select class="form-control" name="type" id="add2fa_type">
 						<option value="rfc6238" selected>TOTP (RFC 6238)</option>
 						<option value="onetime">One Time</option>
+						{% if 'webauthn' in twoFactorKeyTypes %}
+							<option value="webauthn" data-webauthn>Passkey (non-discoverable, 2FA only)</option>
+						{% endif %}
+						{% if 'passkey' in twoFactorKeyTypes %}
+							<option value="passkey" data-webauthn>Passkey (discoverable, passwordless)</option>
+						{% endif %}
 						{% if 'yubikeyotp' in twoFactorKeyTypes %}
 							<option value="yubikeyotp" data-need="secret">Yubikey OTP</option>
 						{% endif %}

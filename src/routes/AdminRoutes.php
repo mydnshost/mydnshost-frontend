@@ -58,7 +58,9 @@
 
 				$elevationType = session::get('adminElevationType');
 				$data = [];
-				if ($elevationType === '2fa') {
+				if (isset($_POST['webauthn']) && !empty($_POST['webauthn'])) {
+					$data['webauthn'] = json_decode($_POST['webauthn'], true);
+				} else if ($elevationType === '2fa') {
 					$data['code'] = isset($_POST['code']) ? $_POST['code'] : '';
 				} else {
 					$data['password'] = isset($_POST['password']) ? $_POST['password'] : '';
@@ -91,6 +93,21 @@
 
 				$redirect = isset($_POST['redirect']) && !empty($_POST['redirect']) ? $_POST['redirect'] : $displayEngine->getURL('/admin/domains');
 				header('Location: ' . $redirect);
+				return;
+			});
+
+			$router->get('/admin/elevate/webauthn.json', function() use ($displayEngine, $api) {
+				header('Content-Type: application/json');
+
+				$options = $api->getWebAuthnChallenge('elevate');
+				if ($options !== NULL) {
+					// Also let the form know if it's worth asking for a code.
+					$methods = $api->check2FAMethods();
+					echo json_encode(['options' => $options, 'code' => !isset($methods['hasCodeKey']) || $methods['hasCodeKey']]);
+				} else {
+					echo json_encode(['error' => 'Security keys and passkeys not available']);
+				}
+
 				return;
 			});
 

@@ -24,7 +24,37 @@
 					$displayEngine->setVar('twofactor_push', session::get('2fa_push'));
 				}
 
+				if (session::exists('2fa_code')) {
+					$displayEngine->setVar('twofactor_code', session::get('2fa_code'));
+				}
+
+				if (session::exists('2fa_webauthn')) {
+					// Challenges last 5 minutes, let the page know how long
+					// it can keep using this one for.
+					$webauthn = session::get('2fa_webauthn');
+					$webauthn['remaining'] = 270 - (time() - $webauthn['time']);
+					$displayEngine->setVar('twofactor_webauthn', $webauthn);
+				}
+
 				$displayEngine->display('2fa.tpl');
+			});
+
+			$router->get('/2fa_webauthn.json', function() use ($displayEngine, $api) {
+				header('Content-Type: application/json');
+
+				$options = NULL;
+				if (session::exists('lastlogin')) {
+					$lastAttempt = session::get('lastlogin');
+
+					$options = $api->getWebAuthnLoginChallenge($lastAttempt['user'], $lastAttempt['pass']);
+				}
+
+				if ($options !== NULL) {
+					session::set('2fa_webauthn', ['options' => $options, 'time' => time()]);
+					echo json_encode(['options' => $options]);
+				} else {
+					echo json_encode(['error' => 'Unable to get challenge.']);
+				}
 			});
 
 			$router->get('/2fa_push.json', function() use ($displayEngine, $api) {
@@ -49,12 +79,18 @@
 			$router->post('/login', function() use ($displayEngine, $api) {
 				$lastAttempt = session::exists('lastlogin') ? session::get('lastlogin') : [];
 				session::remove('lastlogin');
+				session::remove('2fa_code');
+				session::remove('2fa_webauthn');
+				$webauthn = NULL;
 
 				if (isset($_POST['2fakey']) && isset($lastAttempt['user']) && isset($lastAttempt['pass'])) {
 					$user = $lastAttempt['user'];
 					$pass = $lastAttempt['pass'];
 
 					$key = $_POST['2fakey'];
+					if (isset($_POST['webauthn']) && !empty($_POST['webauthn'])) {
+						$webauthn = json_decode($_POST['webauthn'], true);
+					}
 
 					if (isset($_POST['savedevice'])) {
 						if (isset($_POST['devicename']) && !empty($_POST['devicename'])) {
@@ -74,7 +110,11 @@
 					return;
 				}
 
-				$api->setAuthUserPass($user, $pass, $key);
+				if (isset($webauthn['challengeId']) && isset($webauthn['credential'])) {
+					$api->setAuthUserPassWebAuthn($user, $pass, $webauthn['challengeId'], $webauthn['credential']);
+				} else {
+					$api->setAuthUserPass($user, $pass, $key);
+				}
 				$jwttoken = $api->getJWTToken();
 
 				if ($jwttoken !== NULL) {
@@ -114,7 +154,23 @@
 							session::remove('2fa_push');
 						}
 
+						// Do they have anything that they can type a code in from?
+						if (isset($lr['2fa_code'])) {
+							session::set('2fa_code', true);
+						} else {
+							session::remove('2fa_code');
+						}
+
 						session::set('lastlogin', $_POST);
+
+						// If they can use a security key or passkey, get the
+						// challenge for it now so that the 2FA page can offer
+						// it straight away.
+						$options = isset($lr['2fa_webauthn']) ? $api->getWebAuthnLoginChallenge($user, $pass) : NULL;
+						if ($options !== NULL) {
+							session::set('2fa_webauthn', ['options' => $options, 'time' => time()]);
+						}
+
 						header('Location: ' . $displayEngine->getURL('/2fa'));
 					} else {
 						if (isset($lr['errorData'])) {

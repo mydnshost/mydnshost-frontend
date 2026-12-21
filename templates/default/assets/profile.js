@@ -246,7 +246,19 @@ $(function() {
 		}
 	};
 
+	if (!WebAuthn.supported()) {
+		$('#add2faform option[data-webauthn]').remove();
+	}
+
 	$("#add2faform").validate({
+		submitHandler: function(form) {
+			var selected = $('#add2faform select[name="type"]').find(':selected')[0];
+			if (selected.hasAttribute('data-webauthn')) {
+				addWebAuthnKey($(form));
+			} else {
+				form.submit();
+			}
+		},
 		highlight: function(element) {
 			$(element).addClass('is-invalid');
 		},
@@ -488,6 +500,50 @@ function editableYesNo(row, fieldName, recordid) {
 				$(this).removeClass($(this).attr('data-inactive'));
 			}
 		});
+	});
+}
+
+// Security keys and passkeys are added and then verified in one go, as the
+// browser needs to talk to the key in between.
+function addWebAuthnKey(form) {
+	var csrftoken = form.find('input[name="csrftoken"]').val();
+	var button = form.find('button[type="submit"]');
+	var error = form.find('#add2faerror');
+	button.prop('disabled', true);
+	error.addClass('d-none');
+
+	var failed = function(message, keyid) {
+		button.prop('disabled', false);
+		error.text(message).removeClass('d-none');
+
+		if (keyid !== undefined) {
+			// Don't leave the unverified key behind.
+			$.post(form.data('delete-url') + keyid + '.json', {csrftoken: csrftoken});
+		}
+	};
+
+	$.post(form.attr('action') + '.json', form.serialize()).done(function(data) {
+		if (data['success'] === undefined || data['success'][1] === undefined) {
+			failed(data['error'] !== undefined ? data['error'] : 'There was an error adding the key.');
+			return;
+		}
+
+		var key = data['success'][1];
+		WebAuthn.create(key['options']).then(function(credential) {
+			$.post(form.data('verify-url') + key['id'] + '.json', {csrftoken: csrftoken, attestation: JSON.stringify(credential)}).done(function(data) {
+				if (data['success'] !== undefined) {
+					window.location.reload();
+				} else {
+					failed(data['error'] !== undefined ? data['error'] : 'There was an error verifying the key.', key['id']);
+				}
+			}).fail(function() {
+				failed('There was an error verifying the key.', key['id']);
+			});
+		}).catch(function(e) {
+			failed('The passkey was not added. ' + WebAuthn.describeError(e), key['id']);
+		});
+	}).fail(function() {
+		failed('There was an error adding the key.');
 	});
 }
 

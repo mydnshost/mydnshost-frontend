@@ -218,7 +218,73 @@ $(function() {
 		});
 	}
 
+	// Security keys and passkeys for elevation, in the modal or on the elevate
+	// page. We only offer it if the API gives us a challenge, which it only
+	// does if the user has something that is good enough to answer it.
+	function loadElevateWebAuthn(autoPrompt) {
+		var $webauthn = $('.elevate-webauthn');
+		if (!$webauthn.length || !WebAuthn.supported()) return;
+
+		// There can be more than one copy of the form on the page.
+		var $manual = $('[id="elevate2famanual"]');
+		var $submit = $('#elevateModal button[data-action="ok"], #elevatePageForm button[type="submit"]');
+
+		$webauthn.addClass('d-none').removeData('options');
+		$webauthn.find('input[name="webauthn"]').val('');
+		$submit.removeClass('d-none');
+
+		$.ajax({
+			url: '{{ url("/admin/elevate/webauthn.json") }}',
+			method: 'GET',
+			dataType: 'json',
+			success: function(data) {
+				if (!data.options) return;
+
+				$webauthn.data('options', data.options).removeClass('d-none');
+
+				// Don't ask for a 2FA code from someone who has nothing to
+				// get one from.
+				if ($manual.length && data.code === false) {
+					$manual.hide();
+					$submit.addClass('d-none');
+				}
+
+				// Ask straight away, they can cancel it to use the form.
+				if (autoPrompt === true) {
+					useElevateWebAuthn($elevateModal.hasClass('show') ? $('#elevateForm .elevate-webauthn') : $('#elevatePageForm .elevate-webauthn'));
+				}
+			}
+		});
+	}
+
+	function useElevateWebAuthn($webauthn) {
+		var $form = $webauthn.closest('form');
+		if (!$form.length) return;
+
+		WebAuthn.get($webauthn.data('options')).then(function(result) {
+			$webauthn.find('input[name="webauthn"]').val(result);
+
+			if ($form.is('#elevateForm')) {
+				$('#elevateModal button[data-action="ok"]').click();
+			} else {
+				$form.submit();
+			}
+		}).catch(function() {
+			// Cancelled or failed, they can try again or use the form.
+		});
+	}
+
+	$(document).on('click', '.elevate-webauthn button', function() {
+		useElevateWebAuthn($(this).closest('.elevate-webauthn'));
+	});
+
+	if ($('#elevatePageForm').length) {
+		loadElevateWebAuthn(true);
+	}
+
 	if ($elevateModal.length) {
+		$elevateModal.on('shown.bs.modal', function() { loadElevateWebAuthn(true); });
+
 		// Set redirect to current page so user returns here after elevating.
 		$('#elevateRedirect').val(window.location.href);
 
@@ -275,6 +341,8 @@ $(function() {
 				complete: function() {
 					$btn.prop('disabled', false).text('Elevate');
 					$('#elevateForm')[0].reset();
+					// Challenges only work once.
+					if ($elevateModal.hasClass('show')) loadElevateWebAuthn(false);
 				}
 			});
 		});

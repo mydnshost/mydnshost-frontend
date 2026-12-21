@@ -10,7 +10,7 @@
     </div>
   {% endif %}
 
-  <div id="2famanual">
+  <div id="2famanual"{% if not twofactor_code %} class="d-none"{% endif %}>
     <label for="input2FAKey" class="visually-hidden">2FA Code</label>
     <input type="text" name="2fakey" id="input2FAKey" class="form-control" placeholder="2FA Code" autofocus autocomplete="off">
   </div>
@@ -23,9 +23,21 @@
   </div>
   <input type="text" name="devicename" id="devicename" class="form-control d-none" placeholder="Device Name" value="{{devicename}}">
 
-  <div class="d-grid mt-2 gap-2">
-    <button class="btn btn-lg btn-primary" type="submit">Sign in</button>
-  </div>
+  {% if twofactor_code or twofactor_push %}
+    <div class="d-grid mt-2 gap-2">
+      <button class="btn btn-lg btn-primary" type="submit">Sign in</button>
+    </div>
+  {% endif %}
+
+  {% if twofactor_webauthn %}
+    <div id="2fanowebauthn" class="alert alert-warning mt-2 d-none">
+      Your account has a passkey, but this browser can't use passkeys on this address.
+    </div>
+    <div id="2fawebauthn" class="d-grid mt-2 gap-2 d-none" data-options="{{ twofactor_webauthn.options | json_encode }}" data-remaining="{{ twofactor_webauthn.remaining }}">
+      <button class="btn btn-lg btn-outline-primary" type="button">Use passkey</button>
+      <input type="hidden" name="webauthn" value="">
+    </div>
+  {% endif %}
 </form>
 </div>
 

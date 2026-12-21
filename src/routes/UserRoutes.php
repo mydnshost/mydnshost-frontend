@@ -269,6 +269,12 @@
 				} else {
 					$newkey = $apiresult['response'];
 					$result = ['success', 'New 2FA Key Added: ' . $newkey['description'] . ' - key must be verified before use.'];
+
+					if (isset($newkey['options'])) {
+						// Security key or passkey, the browser needs these to
+						// be able to verify it.
+						$result[2] = ['id' => $newkey['id'], 'options' => $newkey['options']];
+					}
 				}
 
 				if ($json !== NULL) {
@@ -344,6 +350,11 @@
 				if (!$this->checkAuthTimeOrError($displayEngine, $json)) { return; }
 
 				$code = isset($_POST['code']) ? $_POST['code'] : null;
+				if (isset($_POST['attestation'])) {
+					// Security key or passkey.
+					$code = json_decode($_POST['attestation'], true);
+					if (!is_array($code)) { $code = []; }
+				}
 				$apiresult = $api->verify2FAKey($key, $code);
 				$result = ['unknown', 'unknown'];
 
