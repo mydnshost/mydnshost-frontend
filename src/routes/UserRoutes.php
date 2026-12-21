@@ -327,7 +327,7 @@
 			$router->post('/profile/delete2fakey/([0-9]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
 				if (!$this->checkAuthTimeOrError($displayEngine, $json)) { return; }
 
-				$apiresult = $api->delete2FAKey($key);
+				$apiresult = $api->delete2FAKey($key, 'self', isset($_POST['pendingonly']));
 				$result = ['unknown', 'unknown'];
 
 				if (array_key_exists('error', $apiresult)) {

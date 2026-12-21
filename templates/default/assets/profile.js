@@ -531,8 +531,9 @@ function addWebAuthnKey(form) {
 		error.text(message).removeClass('d-none');
 
 		if (keyid !== undefined) {
-			// Don't leave the unverified key behind.
-			$.post(form.data('delete-url') + keyid + '.json', {csrftoken: csrftoken});
+			// Don't leave the unverified key behind. If it did actually get
+			// verified and we just didn't hear about it, this leaves it be.
+			$.post(form.data('delete-url') + keyid + '.json', {csrftoken: csrftoken, pendingonly: 1});
 		}
 	};
 
