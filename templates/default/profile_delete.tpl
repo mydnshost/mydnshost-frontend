@@ -51,7 +51,7 @@ $(function() {
 	var webauthn = $('#deletewebauthn');
 	if (webauthn.length > 0 && WebAuthn.supported()) {
 		webauthn.find('button').click(function() {
-			WebAuthn.get(webauthn.data('options')).then(function(result) {
+			WebAuthn.getOrRefresh(webauthn.data('options'), '{{ url('/webauthn/delete.json') }}').then(function(result) {
 				webauthn.find('input[name="webauthn"]').val(result);
 				webauthn.closest('form').submit();
 			}).catch(function() {

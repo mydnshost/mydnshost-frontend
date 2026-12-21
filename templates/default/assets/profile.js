@@ -253,7 +253,7 @@ $(function() {
 	var reauth = $('#reauthwebauthn');
 	if (reauth.length > 0 && WebAuthn.supported()) {
 		reauth.find('button').click(function() {
-			WebAuthn.get(reauth.data('options')).then(function(result) {
+			WebAuthn.getOrRefresh(reauth.data('options'), '{{ url('/webauthn/reauth.json') }}').then(function(result) {
 				reauth.find('input[name="webauthn"]').val(result);
 				reauth.closest('form')[0].submit();
 			}).catch(function() {

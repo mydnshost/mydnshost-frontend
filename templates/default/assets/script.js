@@ -240,7 +240,7 @@ $(function() {
 			success: function(data) {
 				if (!data.options) return;
 
-				$webauthn.data('options', data.options).removeClass('d-none');
+				$webauthn.data('options', data.options).data('loaded', Date.now()).removeClass('d-none');
 
 				// Don't ask for a 2FA code from someone who has nothing to
 				// get one from.
@@ -260,6 +260,13 @@ $(function() {
 	function useElevateWebAuthn($webauthn) {
 		var $form = $webauthn.closest('form');
 		if (!$form.length) return;
+
+		// Challenges only last 5 minutes, get a new one (which will then
+		// ask straight away) if we've had this one too long.
+		if (Date.now() - $webauthn.data('loaded') >= 270000) {
+			loadElevateWebAuthn(true);
+			return;
+		}
 
 		WebAuthn.get($webauthn.data('options')).then(function(result) {
 			$webauthn.find('input[name="webauthn"]').val(result);

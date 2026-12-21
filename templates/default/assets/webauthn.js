@@ -70,6 +70,9 @@ var WebAuthn = (function() {
 		};
 	}
 
+	// When the page (and any challenges that came with it) was loaded.
+	var loaded = Date.now();
+
 	return {
 		// Can this browser do any of this?
 		supported: function() {
@@ -103,6 +106,24 @@ var WebAuthn = (function() {
 		get: function(options) {
 			return navigator.credentials.get({publicKey: parseRequestOptions(options)}).then(function(credential) {
 				return JSON.stringify({challengeId: options.challengeId, credential: toJSON(credential)});
+			});
+		},
+
+		// As get(), for a challenge that came with the page. Challenges only
+		// last 5 minutes, so if the page has been open for too long then a
+		// new one is fetched from the given url first.
+		getOrRefresh: function(options, url) {
+			if (Date.now() - loaded < 270000) { return this.get(options); }
+
+			var self = this;
+			return new Promise(function(resolve, reject) {
+				$.getJSON(url).done(function(data) {
+					if (data['options'] === undefined) {
+						reject(new Error('Unable to get challenge.'));
+					} else {
+						resolve(self.get(data['options']));
+					}
+				}).fail(reject);
 			});
 		}
 	};

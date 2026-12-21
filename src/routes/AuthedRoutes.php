@@ -36,6 +36,19 @@
 				return;
 			});
 
+			// Pages that let a passkey be used are given a challenge for it
+			// when they load, this gets them a new one if that has expired.
+			$router->get('/webauthn/(reauth|delete)\.json', function($purpose) use ($displayEngine, $api) {
+				header('Content-Type: application/json');
+
+				$options = $api->getWebAuthnChallenge($purpose);
+				if ($options !== NULL) {
+					echo json_encode(['options' => $options]);
+				} else {
+					echo json_encode(['error' => 'Unable to get challenge.']);
+				}
+			});
+
 			$router->post('/checkauth', function() use ($router, $displayEngine, $api) {
 				$pass = isset($_POST['pass']) ? $_POST['pass'] : '';
 				$key = isset($_POST['key']) ? $_POST['key'] : NULL;
