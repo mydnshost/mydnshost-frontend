@@ -29,6 +29,12 @@
     </div>
   {% endif %}
 
+  {% if not twofactor_code and not twofactor_push and not twofactor_webauthn %}
+    <div class="alert alert-danger mt-2">
+      Your account needs 2FA to log in, but there was a problem getting what is needed to use your passkey. Please try again later.
+    </div>
+  {% endif %}
+
   {% if twofactor_webauthn %}
     <div id="2fanowebauthn" class="alert alert-warning mt-2 d-none">
       Your account has a passkey, but this browser can't use passkeys on this address.
