@@ -140,6 +140,12 @@
 			<div class="d-grid mt-2 gap-2">
 				<button class="btn btn-lg btn-primary" type="submit">Authenticate</button>
 			</div>
+			{% if reauth_webauthn %}
+				<div id="reauthwebauthn" class="d-grid mt-2 gap-2 d-none" data-options="{{ reauth_webauthn | json_encode }}">
+					<button class="btn btn-lg btn-outline-primary" type="button">Use passkey</button>
+					<input type="hidden" name="webauthn" value="">
+				</div>
+			{% endif %}
 		</form>
 	</div>
 {% endif %}

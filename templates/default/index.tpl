@@ -22,6 +22,7 @@
           <div class="d-grid mt-2 gap-2">
             <button class="btn btn-lg btn-primary" type="submit">Sign in</button>
           </div>
+          {% include 'blocks/passkey_login.tpl' %}
           <div class="float-start">
             <a href="{{ url('/forgotpassword') }}" class="">Forgot Password</a>
              -

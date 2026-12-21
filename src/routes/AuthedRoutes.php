@@ -37,11 +37,21 @@
 			});
 
 			$router->post('/checkauth', function() use ($router, $displayEngine, $api) {
-				$pass = $_POST['pass'];
+				$pass = isset($_POST['pass']) ? $_POST['pass'] : '';
 				$key = isset($_POST['key']) ? $_POST['key'] : NULL;
+				$webauthn = isset($_POST['webauthn']) && !empty($_POST['webauthn']) ? json_decode($_POST['webauthn'], true) : NULL;
 
 				$user = session::getCurrentUser();
-				if (isset($user['user'])) {
+				if (isset($webauthn['challengeId']) && isset($webauthn['credential'])) {
+					// A passkey that has verified them is as good as a password.
+					if ($api->verifyWebAuthn($webauthn['challengeId'], $webauthn['credential'])) {
+						session::set('lastAuthTime', time());
+						$displayEngine->flash('success', '', 'You have successfully re-authenticated.');
+					} else {
+						session::remove('lastAuthTime');
+						$displayEngine->flash('error', 'Invalid passkey', 'That passkey was not accepted.');
+					}
+				} else if (isset($user['user'])) {
 					$testApi = clone $api;
 					$testApi->setAuthUserPass($user['user']['email'], $pass, $key);
 					$result = $testApi->validAuth();

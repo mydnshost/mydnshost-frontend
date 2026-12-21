@@ -57,6 +57,17 @@
 				}
 			});
 
+			$router->get('/login/passkey.json', function() use ($displayEngine, $api) {
+				header('Content-Type: application/json');
+
+				$options = $api->getPasskeyChallenge();
+				if ($options !== NULL) {
+					echo json_encode(['options' => $options]);
+				} else {
+					echo json_encode(['error' => 'Unable to get challenge.']);
+				}
+			});
+
 			$router->get('/2fa_push.json', function() use ($displayEngine, $api) {
 				if (session::exists('lastlogin')) {
 					$lastAttempt = session::get('lastlogin');
@@ -82,8 +93,12 @@
 				session::remove('2fa_code');
 				session::remove('2fa_webauthn');
 				$webauthn = NULL;
+				$passkey = isset($_POST['passkey']) && !empty($_POST['passkey']) ? json_decode($_POST['passkey'], true) : NULL;
+				$user = $pass = $key = NULL;
 
-				if (isset($_POST['2fakey']) && isset($lastAttempt['user']) && isset($lastAttempt['pass'])) {
+				if (isset($passkey['challengeId']) && isset($passkey['credential'])) {
+					// Logging in with just a passkey, which tells us who it is.
+				} else if (isset($_POST['2fakey']) && isset($lastAttempt['user']) && isset($lastAttempt['pass'])) {
 					$user = $lastAttempt['user'];
 					$pass = $lastAttempt['pass'];
 
@@ -110,12 +125,16 @@
 					return;
 				}
 
-				if (isset($webauthn['challengeId']) && isset($webauthn['credential'])) {
-					$api->setAuthUserPassWebAuthn($user, $pass, $webauthn['challengeId'], $webauthn['credential']);
+				if ($user === NULL) {
+					$jwttoken = $api->passkeyLogin($passkey['challengeId'], $passkey['credential']);
 				} else {
-					$api->setAuthUserPass($user, $pass, $key);
+					if (isset($webauthn['challengeId']) && isset($webauthn['credential'])) {
+						$api->setAuthUserPassWebAuthn($user, $pass, $webauthn['challengeId'], $webauthn['credential']);
+					} else {
+						$api->setAuthUserPass($user, $pass, $key);
+					}
+					$jwttoken = $api->getJWTToken();
 				}
-				$jwttoken = $api->getJWTToken();
 
 				if ($jwttoken !== NULL) {
 					$lr = $api->getLastResponse();
@@ -172,6 +191,15 @@
 						}
 
 						header('Location: ' . $displayEngine->getURL('/2fa'));
+					} else if ($user === NULL) {
+						if (isset($lr['errorData']) && !empty($lr['errorData'])) {
+							$displayEngine->flash('error', 'Login Error', 'There was an error logging in: ' . (is_array($lr['errorData']) ? implode("\n", $lr['errorData']) : $lr['errorData']));
+						} else {
+							$displayEngine->flash('error', 'Login Error', 'That passkey was not accepted.');
+						}
+
+						session::clear(['DisplayEngine::Flash', 'wantedPage']);
+						header('Location: ' . $displayEngine->getURL('/login'));
 					} else {
 						if (isset($lr['errorData'])) {
 							$displayEngine->flash('error', 'Login Error', 'There was an error with the details provided: ' . (is_array($lr['errorData']) ? implode("\n", $lr['errorData']) : $lr['errorData']));

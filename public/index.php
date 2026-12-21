@@ -27,6 +27,12 @@
 	// API to interact with backend
 	$api = new MyDNSHostAPI($config['api']);
 	$impersonating = false;
+
+	// Lets login forms know if they should offer logging in with a passkey.
+	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('canLoginWithPasskey', function() use ($api) {
+		$keyTypes = $api->getSystemDataValue('2faKeyTypes');
+		return is_array($keyTypes) && in_array('passkey', $keyTypes);
+	}));
 	if (session::exists('logindata')) {
 		$logindata = session::get('logindata');
 		$api->setAuth($logindata);

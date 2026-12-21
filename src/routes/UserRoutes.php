@@ -95,6 +95,11 @@
 					$displayEngine->setVar('twoFactorKeyTypes', $api->getSystemDataValue('2faKeyTypes'));
 				}
 
+				if (!session::checkAuthTime()) {
+					// If they have a passkey, they can use that to re-authenticate.
+					$displayEngine->setVar('reauth_webauthn', $api->getWebAuthnChallenge('reauth'));
+				}
+
 				$displayEngine->setVar('candelete', $api->getSystemDataValue('selfDelete'));
 
 				$displayEngine->setVar('domain_defaultpage', session::get('domain/defaultpage'));

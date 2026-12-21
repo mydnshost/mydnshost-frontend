@@ -250,6 +250,20 @@ $(function() {
 		$('#add2faform option[data-webauthn]').remove();
 	}
 
+	var reauth = $('#reauthwebauthn');
+	if (reauth.length > 0 && WebAuthn.supported()) {
+		reauth.find('button').click(function() {
+			WebAuthn.get(reauth.data('options')).then(function(result) {
+				reauth.find('input[name="webauthn"]').val(result);
+				reauth.closest('form')[0].submit();
+			}).catch(function() {
+				// Cancelled or failed, they can try again or use a password.
+			});
+		});
+
+		reauth.removeClass('d-none');
+	}
+
 	$("#add2faform").validate({
 		submitHandler: function(form) {
 			var selected = $('#add2faform select[name="type"]').find(':selected')[0];
