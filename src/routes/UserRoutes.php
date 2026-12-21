@@ -286,7 +286,7 @@
 				}
 			});
 
-			$router->post('/profile/edit2fakey/([^/]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
+			$router->post('/profile/edit2fakey/([0-9]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
 				if (!$this->checkAuthTimeOrError($displayEngine, $json)) { return; }
 
 				$data = isset($_POST['key'][$key]) ? $_POST['key'][$key] : [];
@@ -313,7 +313,7 @@
 				}
 			});
 
-			$router->post('/profile/delete2fakey/([^/]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
+			$router->post('/profile/delete2fakey/([0-9]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
 				if (!$this->checkAuthTimeOrError($displayEngine, $json)) { return; }
 
 				$apiresult = $api->delete2FAKey($key);
@@ -340,7 +340,7 @@
 			});
 
 
-			$router->post('/profile/verify2fakey/([^/]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
+			$router->post('/profile/verify2fakey/([0-9]+)(\.json)?', function($key, $json = NULL) use ($router, $displayEngine, $api) {
 				if (!$this->checkAuthTimeOrError($displayEngine, $json)) { return; }
 
 				$code = isset($_POST['code']) ? $_POST['code'] : null;
@@ -348,6 +348,9 @@
 				$result = ['unknown', 'unknown'];
 
 				if (array_key_exists('error', $apiresult)) {
+					if (!array_key_exists('errorData', $apiresult)) {
+						$apiresult['errorData'] = $apiresult['error'];
+					}
 					$result = ['error', 'There was an error verifying the key: ' . (is_array($apiresult['errorData']) ? implode("\n", $apiresult['errorData']) : $apiresult['errorData'])];
 				} else if (array_key_exists('info', $apiresult)) {
 					$result = ['info', $apiresult['info']];
