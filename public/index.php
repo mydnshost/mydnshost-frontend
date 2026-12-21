@@ -138,7 +138,7 @@
 	} else {
 		$hadLoginDetails = session::exists('logindata');
 		$wanted = getWantedPage($displayEngine, $_SERVER['REQUEST_URI']);
-		session::clear(['DisplayEngine::Flash', 'wantedPage', 'lastlogin', '2fa_code', '2fa_push', '2fa_webauthn', 'logindata', 'csrftoken']);
+		session::clear(['DisplayEngine::Flash', 'wantedPage', 'lastlogin', '2fa_code', '2fa_push', '2fa_webauthn', 'passkey_challenges', 'logindata', 'csrftoken']);
 
 		if ($hadLoginDetails && $wanted !== FALSE) {
 			setWantedPage($displayEngine, $_SERVER['REQUEST_URI']);

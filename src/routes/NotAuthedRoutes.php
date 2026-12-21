@@ -62,6 +62,14 @@
 
 				$options = $api->getPasskeyChallenge();
 				if ($options !== NULL) {
+					// Remember which challenges we asked for, so that we only
+					// log in with an answer to one of them and not with one
+					// that somebody else has got us to submit. There can be a
+					// few on the go if there are multiple tabs open.
+					$challenges = array_filter(session::get('passkey_challenges', []), function($time) { return $time > time() - 300; });
+					$challenges[$options['challengeId']] = time();
+					session::set('passkey_challenges', array_slice($challenges, -5, NULL, true));
+
 					echo json_encode(['options' => $options]);
 				} else {
 					echo json_encode(['error' => 'Unable to get challenge.']);
@@ -95,6 +103,16 @@
 				$webauthn = NULL;
 				$passkey = isset($_POST['passkey']) && !empty($_POST['passkey']) ? json_decode($_POST['passkey'], true) : NULL;
 				$user = $pass = $key = NULL;
+
+				// Only accept an answer to a passkey challenge that we asked
+				// for, and only once.
+				$challenges = session::get('passkey_challenges', []);
+				if (isset($passkey['challengeId']) && is_string($passkey['challengeId']) && isset($challenges[$passkey['challengeId']])) {
+					unset($challenges[$passkey['challengeId']]);
+					session::set('passkey_challenges', $challenges);
+				} else {
+					$passkey = NULL;
+				}
 
 				if (isset($passkey['challengeId']) && isset($passkey['credential'])) {
 					// Logging in with just a passkey, which tells us who it is.
