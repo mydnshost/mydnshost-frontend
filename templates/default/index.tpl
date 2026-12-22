@@ -29,8 +29,10 @@
           {% if localLoginEnabled() %}
           <div class="float-start">
             <a href="{{ url('/forgotpassword') }}" class="">Forgot Password</a>
+            {% if registerEnabled() %}
              -
             <a href="{{ url('/register') }}" class="">Register</a>
+            {% endif %}
           </div>
           {% endif %}
         </form>

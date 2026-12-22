@@ -35,6 +35,11 @@
 		return $enabled;
 	};
 	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('localLoginEnabled', $localLoginEnabled));
+	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('registerEnabled', function() use ($api) {
+		static $enabled = NULL;
+		if ($enabled === NULL) { $enabled = (bool)$api->getSystemDataValue('registerEnabled'); }
+		return $enabled;
+	}));
 	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('getSSOProviders', function() use ($api) {
 		static $providers = NULL;
 		if ($providers === NULL) { $providers = $api->getSystemDataValue('ssoProviders') ?: []; }
