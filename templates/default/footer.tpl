@@ -110,7 +110,7 @@
 			<div class="container-fluid">
 				<hr>
 				<p class="text-muted">
-						<small>{% block footerdata %}<a href="https://github.com/mydnshost">mydnshost</a> - &copy; Shane 'Dataforce' Mc Cormack{% endblock %}</small>
+						<small>{% block footerdata %}{% if hideMarketing %}{{ sitename }}{% else %}<a href="https://github.com/mydnshost">mydnshost</a> - &copy; Shane 'Dataforce' Mc Cormack{% endif %}{% endblock %}</small>
 				</p>
 			</div>
 		</footer>

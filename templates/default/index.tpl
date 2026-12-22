@@ -7,9 +7,11 @@
         <p class="lead">
           Welcome to {{sitename}}.
         </p>
+        {% if not hideMarketing %}
         <p class="lead">
           Easy DNS Hosting with a comprehensive API and DNSSEC support.
         </p>
+        {% endif %}
       </div>
       <div class="col-5">
         <form class="form-signin" method="post" action="{{ url('/login') }}">
@@ -40,6 +42,7 @@
     </div>
   {% endblock %}
 
+  {% if not hideMarketing %}
 
   <div class="row">
     <div class="col">
@@ -86,4 +89,5 @@
       </p>
     </div>
   </div>
+  {% endif %}
 </div>

@@ -8,6 +8,7 @@
 	// Templating engine
 	$displayEngine = new DisplayEngine($config);
 	$displayEngine->setSiteName($config['sitename']);
+	$displayEngine->setVar('hideMarketing', parseBool($config['hideMarketing']));
 
 	if ($config['securecookies']) {
 		ini_set('session.cookie_secure', True);
