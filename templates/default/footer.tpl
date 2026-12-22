@@ -99,7 +99,9 @@
 
 			{% block buttons %}
 				<button type="button" data-action="cancel" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-				<button type="button" data-action="ok" class="btn btn-warning">Elevate</button>
+				{% if not user.sso %}
+					<button type="button" data-action="ok" class="btn btn-warning">Elevate</button>
+				{% endif %}
 			{% endblock %}
 		{% endembed %}
 	{% endif %}

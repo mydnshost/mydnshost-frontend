@@ -79,7 +79,11 @@
 				if (session::checkAuthTime()) {
 					$keys = $api->getAPIKeys();
 					$displayEngine->setVar('apikeys', $keys);
+				}
 
+				// Users who log in with SSO can't use these.
+				$user = session::getCurrentUser()['user'];
+				if (session::checkAuthTime() && !isset($user['sso'])) {
 					$keys = $api->get2FAKeys();
 
 					if (session::exists('new2fakey')) {
@@ -95,7 +99,7 @@
 					$displayEngine->setVar('twoFactorKeyTypes', $api->getSystemDataValue('2faKeyTypes'));
 				}
 
-				if (!session::checkAuthTime()) {
+				if (!session::checkAuthTime() && !isset($user['sso'])) {
 					// If they have a passkey, they can use that to re-authenticate.
 					$displayEngine->setVar('reauth_webauthn', $api->getWebAuthnChallenge('reauth'));
 				}

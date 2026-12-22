@@ -28,8 +28,21 @@
 	$api = new MyDNSHostAPI($config['api']);
 	$impersonating = false;
 
-	// Lets login forms know if they should offer logging in with a passkey.
-	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('canLoginWithPasskey', function() use ($api) {
+	// Lets login forms know which ways of logging in they should offer.
+	$localLoginEnabled = function() use ($api) {
+		static $enabled = NULL;
+		if ($enabled === NULL) { $enabled = $api->getSystemDataValue('localLoginEnabled') !== false; }
+		return $enabled;
+	};
+	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('localLoginEnabled', $localLoginEnabled));
+	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('getSSOProviders', function() use ($api) {
+		static $providers = NULL;
+		if ($providers === NULL) { $providers = $api->getSystemDataValue('ssoProviders') ?: []; }
+		return $providers;
+	}));
+	$displayEngine->getTwig()->addFunction(new Twig\TwigFunction('canLoginWithPasskey', function() use ($api, $localLoginEnabled) {
+		if (!$localLoginEnabled()) { return false; }
+
 		$keyTypes = $api->getSystemDataValue('2faKeyTypes');
 		return is_array($keyTypes) && in_array('passkey', $keyTypes);
 	}));
@@ -47,8 +60,7 @@
 				if ($jwttoken == NULL) {
 					// Token has very very expired, abort.
 				} else {
-					$tokenData = parseJWT($jwttoken);
-					session::set('logindata', ['type' => 'jwt', 'token' => $jwttoken, 'expires' => $tokenData['exp']]);
+					setLoginToken($jwttoken);
 				}
 			}
 		}
@@ -88,6 +100,7 @@
 
 	// Routes that exist all the time.
 	(new SiteRoutes())->addRoutes($router, $displayEngine, $api);
+	(new SSORoutes())->addRoutes($router, $displayEngine, $api);
 
 	// If we have valid auth details then present a useful session, otherwise
 	// present a login-only session.
@@ -138,7 +151,7 @@
 	} else {
 		$hadLoginDetails = session::exists('logindata');
 		$wanted = getWantedPage($displayEngine, $_SERVER['REQUEST_URI']);
-		session::clear(['DisplayEngine::Flash', 'wantedPage', 'lastlogin', '2fa_code', '2fa_push', '2fa_webauthn', 'passkey_challenges', 'logindata', 'csrftoken']);
+		session::clear(['DisplayEngine::Flash', 'wantedPage', 'lastlogin', '2fa_code', '2fa_push', '2fa_webauthn', 'passkey_challenges', 'sso_states', 'logindata', 'csrftoken']);
 
 		if ($hadLoginDetails && $wanted !== FALSE) {
 			setWantedPage($displayEngine, $_SERVER['REQUEST_URI']);
@@ -147,6 +160,10 @@
 			header('Location: ' . $displayEngine->getURL('/login'));
 			die();
 		}
+
+		// Whatever we had is no good, so don't let it get in the way of
+		// logging in again.
+		$api->setAuth(FALSE);
 
 		(new NotAuthedRoutes())->addRoutes($router, $displayEngine, $api);
 	}

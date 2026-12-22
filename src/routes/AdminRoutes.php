@@ -288,6 +288,8 @@
 						$setUserData['permissions'] = array_key_exists('permissions', $_POST) ? $_POST['permissions'] : [];
 					} else if ($action == 'resendwelcome') {
 						$result = $api->resendWelcome($userid);
+					} else if ($action == 'unlinksso') {
+						$result = $api->unlinkSSO($userid);
 					}
 
 					if ($result === NULL && !empty($setUserData)) {

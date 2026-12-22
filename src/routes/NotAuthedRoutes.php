@@ -168,17 +168,8 @@
 
 					$displayEngine->flash('success', 'Success!', 'You are now logged in.');
 
-					$tokenData = parseJWT($jwttoken);
-
-					session::set('logindata', ['type' => 'jwt', 'token' => $jwttoken, 'expires' => $tokenData['exp']]);
-					session::set('csrftoken', genUUID());
-
-					if (session::exists('wantedPage')) {
-						header('Location: ' . $displayEngine->getURL(session::get('wantedPage')));
-						session::remove('wantedPage');
-					} else {
-						header('Location: ' . $displayEngine->getURL('/'));
-					}
+					startLoginSession($jwttoken);
+					header('Location: ' . $displayEngine->getURL(takeWantedPage()));
 					return;
 				} else {
 					$lr = $api->getLastResponse();

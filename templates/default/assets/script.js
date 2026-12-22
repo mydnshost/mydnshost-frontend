@@ -323,6 +323,21 @@ $(function() {
 			});
 		});
 
+		// Users who log in with SSO do this at their provider, in a popup so
+		// that anything they've not saved yet on this page isn't lost. That
+		// lets us know once it's done using elevationChannel.
+		$('#elevateForm .elevate-sso a').click(function(e) {
+			var url = new URL(this.href);
+			url.searchParams.set('popup', '1');
+
+			if (elevationChannel && window.open(url, 'sso_elevate', 'width=600,height=750')) {
+				e.preventDefault();
+			} else {
+				// Popup was blocked, so just go there instead.
+				this.search = '?redirect=' + encodeURIComponent(window.location.href);
+			}
+		});
+
 		// Wire up modal OK button to submit via AJAX.
 		$('#elevateModal button[data-action="ok"]').off('click').click(function() {
 			var $btn = $(this);
@@ -426,6 +441,7 @@ $(function() {
 		if (elevationChannel) {
 			elevationChannel.onmessage = function(e) {
 				if (e.data.type === 'elevated') {
+					$elevateModal.modal('hide');
 					enableElevationButtons();
 					showElevatedButton(e.data.expires);
 				} else if (e.data.type === 'deelevated') {

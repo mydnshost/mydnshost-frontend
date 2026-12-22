@@ -362,14 +362,16 @@
 			</td>
 			<td class="access" data-value="{{ access }}" {% if editedaccess[email] %} data-edited-value="{{ editedaccess[email].level }}" {% endif %}>
 				{{ access }}
-				{% if not has_domain_admin and email == user.email %}
+				{% if userinfo[email].managed_by %}
+					<span class="badge bg-info">Managed by {{ userinfo[email].managed_by }}</span>
+				{% elseif not has_domain_admin and email == user.email %}
 				    {# TODO: Prompt for this? #}
 					<button type="submit" name="removeselfaccess" value="true" class="btn btn-sm btn-danger" data-action="removeselfaccess" role="button">Leave Domain</button>
 				{% endif %}
 			</td>
 			{% if has_domain_admin %}
 				<td class="actions">
-					{% if hasHigherAccess(access) or email == user.email %}
+					{% if (hasHigherAccess(access) or email == user.email) and not userinfo[email].managed_by %}
 						<button type="button" data-action="editaccess" class="btn btn-sm btn-success" role="button" data-needs-elevation>Edit</button>
 					{% endif %}
 				</td>

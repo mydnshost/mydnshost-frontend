@@ -1,3 +1,8 @@
+{% if user.sso %}
+	<div class="elevate-sso mb-3">
+		<a class="btn btn-warning" href="{{ url('/sso/' ~ user.sso.provider ~ '/elevate') }}?redirect={{ redirect | default('') | url_encode }}">Continue with {{ user.sso.name }}</a>
+	</div>
+{% else %}
 {% if adminElevationType == '2fa' %}
 	<div id="elevate2fapush" class="alert alert-info d-none mb-3">
 		<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
@@ -21,3 +26,4 @@
 	<button type="button" class="btn btn-outline-warning">Use passkey</button>
 	<input type="hidden" name="webauthn" value="">
 </div>
+{% endif %}

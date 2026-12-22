@@ -18,7 +18,9 @@
 	{% include 'admin/blocks/elevate_form.tpl' %}
 
 	<div class="mt-2">
-		<button type="submit" class="btn btn-warning">Elevate</button>
+		{% if not user.sso %}
+			<button type="submit" class="btn btn-warning">Elevate</button>
+		{% endif %}
 		<a href="{{ redirect | default(url('/admin/domains')) }}" class="btn btn-secondary">Cancel</a>
 	</div>
 </form>

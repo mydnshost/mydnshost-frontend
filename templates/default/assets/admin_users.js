@@ -141,6 +141,32 @@ $(function() {
 	});
 
 
+	$('button[data-action="unlinksso"]').click(function () {
+		var user = $(this).data('id');
+		$('#confirmUnlink .provider').text($(this).data('provider'));
+
+		var okButton = $('#confirmUnlink button[data-action="ok"]');
+		okButton.removeClass("btn-success").addClass("btn-danger").text("Unlink");
+
+		okButton.off('click').click(function () {
+			$.ajax({
+				url: "{{ url('/admin/users/action') }}/unlinksso/" + user,
+				data: {'csrftoken': $('#csrftoken').val()},
+				method: "POST",
+			}).done(function(data) {
+				if (data['error'] !== undefined) {
+					alert('There was an error: ' + data['error']);
+				} else {
+					location.reload();
+				}
+			}).fail(function(data) {
+				alert('There was an error: ' + data.responseText);
+			});
+		});
+
+		$('#confirmUnlink').modal('show');
+	});
+
 	$('button[data-action="deleteuser"]').click(function () {
 		var user = $(this).data('id');
 		var row = $(this).closest('tr');

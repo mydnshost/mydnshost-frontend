@@ -54,6 +54,13 @@
 					<br>
 					<button data-user-action="resendwelcome" data-user="{{ userinfo.id }}" class="btn btn-sm btn-primary" data-needs-elevation>Resend Welcome Email</button>
 				{% endif %}
+				{% if userinfo.sso %}
+					<br>
+					<span class="badge {{ userinfo.sso.stale or not userinfo.sso.available ? 'bg-danger' : 'bg-info' }}">SSO: {{ userinfo.sso.name }}{% if not userinfo.sso.available %} (Not configured){% elseif userinfo.sso.stale %} (No longer valid){% endif %}</span>
+					{% if userinfo.sso.lastlogin %}
+						<span class="small muted">(Last login: {{ userinfo.sso.lastlogin | date('r') }})</span>
+					{% endif %}
+				{% endif %}
 				{% if userinfo.pendingreset %}
 					<br>
 					<span class="small muted">(Password reset pending)</span>
@@ -99,7 +106,9 @@
 								{{ permission }}
 							</td>
 							<td class="toggle">
-								{% if permission == "system_audit_log" %}
+								{% if permission in userinfo.sso.managedpermissions | default([]) %}
+									<span class="badge {% if userinfo.permissions[permission] == 'true' %}bg-primary{% else %}bg-secondary{% endif %}" title="Managed by {{ userinfo.sso.name }}">{{ userinfo.permissions[permission] | yesno }}</span>
+								{% elseif permission == "system_audit_log" %}
 									{% if hasPermission(['manage_permissions']) and ((hasPermission(['system_audit_log']) and userinfo.email != user.email) or (not anyoneHasAuditLog and userinfo.permissions[permission] != 'true')) %}
 										<div class="form-check form-switch mb-0">
 											<input class="form-check-input" type="checkbox" role="switch"
@@ -149,6 +158,10 @@
 					<a href="{{ url('/admin/domains/user/' ~ userinfo.id) }}" class="btn btn-sm btn-primary">Domains</a>
 				{% endif %}
 
+				{% if userinfo.sso %}
+					<button data-action="unlinksso" data-id="{{ userinfo.id }}" data-provider="{{ userinfo.sso.name }}" class="btn btn-sm btn-warning" data-needs-elevation>Unlink SSO</button>
+				{% endif %}
+
 				{% if userinfo.email != user.email %}
 					<button data-action="deleteuser" data-id="{{ userinfo.id }}" class="btn btn-sm btn-danger" data-needs-elevation>Delete</button>
 				{% endif %}
@@ -170,6 +183,20 @@
 	{% endblock %}
 {% endembed %}
 
+
+{% embed 'blocks/modal_confirm.tpl' with {'id': 'confirmUnlink'} only %}
+	{% block title %}
+		Unlink SSO
+	{% endblock %}
+
+	{% block body %}
+		Are you sure you want to unlink this user from <span class="provider"></span>?
+		<br><br>
+		They will be logged out, and sent an email to set a new password (unless they are an admin managed user, in which case you will need to set one for them). Any 2FA keys and passkeys that they had before they were linked will work again.
+		<br><br>
+		They will keep the permissions and access to domains that they currently have.
+	{% endblock %}
+{% endembed %}
 
 {% if hasPermission(['manage_users']) %}
 	{% embed 'blocks/modal_confirm.tpl' with {'id': 'createUser', 'large': true, 'csrftoken': csrftoken} only %}

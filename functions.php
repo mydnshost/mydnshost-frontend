@@ -207,6 +207,39 @@
 		}
 	}
 
+	/**
+	 * Get the page that the user was trying to get to before they were asked
+	 * to log in.
+	 *
+	 * @return Page to go to, which is only given out once.
+	 */
+	function takeWantedPage() {
+		$wanted = session::get('wantedPage', '/');
+		session::remove('wantedPage');
+
+		return $wanted;
+	}
+
+	/**
+	 * Set the token that we use to authenticate with the API.
+	 *
+	 * @param $jwttoken Token from the API.
+	 */
+	function setLoginToken($jwttoken) {
+		$tokenData = parseJWT($jwttoken);
+		session::set('logindata', ['type' => 'jwt', 'token' => $jwttoken, 'expires' => $tokenData['exp']]);
+	}
+
+	/**
+	 * Start a session for someone who has just logged in.
+	 *
+	 * @param $jwttoken Token from the API.
+	 */
+	function startLoginSession($jwttoken) {
+		setLoginToken($jwttoken);
+		session::set('csrftoken', genUUID());
+	}
+
 	function systemGetTermsText() {
 		global $config;
 		return $config['register']['termsText'];

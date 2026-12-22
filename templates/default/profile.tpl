@@ -11,7 +11,7 @@
 		</tr>
 		<tr>
 			<th>Email Address</th>
-			<td {% if not hasPermission(['admin_managed_user']) %}data-name="email" data-value="{{ user.email }}"{% endif %}>{{ user.email }}</td>
+			<td {% if not hasPermission(['admin_managed_user']) and not user.sso %}data-name="email" data-value="{{ user.email }}"{% endif %}>{{ user.email }}</td>
 		</tr>
 		<tr>
 			<th>
@@ -32,7 +32,15 @@
 				{% endif %}
 			</td>
 		</tr>
-		{% if not hasPermission(['admin_managed_user']) %}
+		{% if user.sso %}
+		<tr>
+			<th>Login</th>
+			<td>
+				{{ user.sso.name }}<br>
+				<small class="form-text text-muted">(Your email address{% if user.sso.managedpermissions %} and permissions are{% else %} is{% endif %} managed by {{ user.sso.name }})</small>
+			</td>
+		</tr>
+		{% elseif not hasPermission(['admin_managed_user']) %}
 		<tr data-hidden="true" class="d-none">
 			<th>
 				New Password<br>
@@ -108,13 +116,18 @@
 
 {% if apikeys is not null %}
 	{% include 'profile/apikeys.tpl' %}
-	{% include 'profile/2fakeys.tpl' %}
-	{% include 'profile/2fadevices.tpl' %}
+	{% if not user.sso %}
+		{% include 'profile/2fakeys.tpl' %}
+		{% include 'profile/2fadevices.tpl' %}
+		{% if not impersonating %}
+			{% include 'profile/sso.tpl' %}
+		{% endif %}
+	{% endif %}
 
 	<br><br>
 
-	<H2>API/2FA Key Authentication</H2>
-	For security, once you are done making changes to your API/2FA keys, you can re-enable the authentication prompt by de-authenticating.
+	<H2>{{ user.sso ? 'API' : 'API/2FA' }} Key Authentication</H2>
+	For security, once you are done making changes to your {{ user.sso ? 'API' : 'API/2FA' }} keys, you can re-enable the authentication prompt by de-authenticating.
 
 	<div class="container">
 		<form class="form-signin small" method="post" action="{{ url('/unauth') }}">
@@ -128,10 +141,17 @@
 {% elseif (hasPermission(['user_write']) or hasPermission(['user_read'])) %}
 	<br><br>
 
-	<H2>API/2FA Key Authentication</H2>
-	For security, you must re-authenticate to view API/2FA Keys.
+	<H2>{{ user.sso ? 'API' : 'API/2FA' }} Key Authentication</H2>
+	For security, you must re-authenticate to view {{ user.sso ? 'API' : 'API/2FA' }} Keys.
 
 	<div class="container">
+		{% if user.sso %}
+		<div class="form-signin small">
+			<div class="d-grid mt-2 gap-2">
+				<a class="btn btn-lg btn-primary" id="reauthsso" href="{{ url('/sso/' ~ user.sso.provider ~ '/reauth') }}?redirect=/profile">Continue with {{ user.sso.name }}</a>
+			</div>
+		</div>
+		{% else %}
 		<form class="form-signin small" method="post" action="{{ url('/checkauth') }}">
 			<input type="hidden" name="csrftoken" value="{{csrftoken}}">
 			<input type="hidden" name="redirect" value="/profile">
@@ -147,6 +167,7 @@
 				</div>
 			{% endif %}
 		</form>
+		{% endif %}
 	</div>
 {% endif %}
 
