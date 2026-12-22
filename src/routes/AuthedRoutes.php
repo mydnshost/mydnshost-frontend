@@ -67,7 +67,12 @@
 				} else if (isset($user['user'])) {
 					$testApi = clone $api;
 					$testApi->setAuthUserPass($user['user']['email'], $pass, $key);
-					$result = $testApi->validAuth();
+
+					// This needs to be their password. The API will also take
+					// an API key in place of one, which doesn't show that they
+					// are who logged in.
+					$testUser = $testApi->getUserData();
+					$result = $testUser !== NULL && !isset($testUser['user']['key']);
 
 					if (!$result && $key === NULL) {
 						$last = $testApi->getLastResponse();
